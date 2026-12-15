@@ -2,6 +2,8 @@
 
 A Streamlit dashboard for exploring international football match outcomes, head-to-head records, team form and hypothetical World Cup fixtures. The interface uses an ivory canvas, navy forecast panel, labelled probability cards, keyboard focus indicators and a layout that stacks on mobile.
 
+**Live app:** [Open Matchday on Streamlit](https://rian-joy-mascarenhas-world-cup-predicto-appstreamlit-app-crma0r.streamlit.app/)
+
 ![Matchday desktop dashboard](docs/desktop.png)
 
 ## Run locally
