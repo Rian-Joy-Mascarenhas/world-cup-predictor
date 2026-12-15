@@ -1,0 +1,53 @@
+{
+  "browser": "156.0.8078.79",
+  "focus": {
+    "outline": "solid",
+    "width": "3px",
+    "color": "rgb(166, 61, 18)"
+  },
+  "checks": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "dimensions": {
+        "content": 1440,
+        "viewport": 1440
+      },
+      "violations": []
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "dimensions": {
+        "content": 768,
+        "viewport": 768
+      },
+      "violations": []
+    },
+    {
+      "name": "mobile",
+      "width": 360,
+      "dimensions": {
+        "content": 360,
+        "viewport": 360
+      },
+      "violations": []
+    },
+    {
+      "name": "expanded forecast",
+      "violations": []
+    },
+    {
+      "name": "Head to head",
+      "violations": []
+    },
+    {
+      "name": "Team comparison",
+      "violations": []
+    },
+    {
+      "name": "World Cup fixtures",
+      "violations": []
+    }
+  ]
+}

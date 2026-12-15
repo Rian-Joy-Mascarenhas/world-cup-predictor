@@ -1,0 +1,93 @@
+[
+  {
+    "element": "Body on canvas",
+    "foreground": "#17263b",
+    "background": "#f7f5ef",
+    "contrast": 13.99,
+    "minimum": 4.5
+  },
+  {
+    "element": "Secondary text on canvas",
+    "foreground": "#526174",
+    "background": "#f7f5ef",
+    "contrast": 5.8,
+    "minimum": 4.5
+  },
+  {
+    "element": "Secondary text on white",
+    "foreground": "#526174",
+    "background": "#ffffff",
+    "contrast": 6.32,
+    "minimum": 4.5
+  },
+  {
+    "element": "Forecast title",
+    "foreground": "#ffffff",
+    "background": "#17263b",
+    "contrast": 15.25,
+    "minimum": 4.5
+  },
+  {
+    "element": "Forecast secondary text",
+    "foreground": "#c5cfdb",
+    "background": "#17263b",
+    "contrast": 9.68,
+    "minimum": 4.5
+  },
+  {
+    "element": "Primary action",
+    "foreground": "#ffffff",
+    "background": "#a63d12",
+    "contrast": 6.37,
+    "minimum": 4.5
+  },
+  {
+    "element": "Primary hover",
+    "foreground": "#ffffff",
+    "background": "#84300e",
+    "contrast": 8.71,
+    "minimum": 4.5
+  },
+  {
+    "element": "Home outcome",
+    "foreground": "#203f70",
+    "background": "#ffffff",
+    "contrast": 10.47,
+    "minimum": 4.5
+  },
+  {
+    "element": "Draw outcome",
+    "foreground": "#596579",
+    "background": "#ffffff",
+    "contrast": 5.9,
+    "minimum": 4.5
+  },
+  {
+    "element": "Away outcome",
+    "foreground": "#006958",
+    "background": "#ffffff",
+    "contrast": 6.64,
+    "minimum": 4.5
+  },
+  {
+    "element": "Input border on white",
+    "foreground": "#788496",
+    "background": "#ffffff",
+    "contrast": 3.79,
+    "minimum": 3
+  },
+  {
+    "element": "Input border on canvas",
+    "foreground": "#788496",
+    "background": "#f7f5ef",
+    "contrast": 3.48,
+    "minimum": 3
+  },
+  {
+    "element": "Focus outline on canvas",
+    "foreground": "#a63d12",
+    "background": "#f7f5ef",
+    "contrast": 5.84,
+    "minimum": 3
+  }
+]

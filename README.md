@@ -1,125 +1,68 @@
-# Matchday Pro — FIFA World Cup AI Match Predictor
+# Matchday — International football forecasts
 
-An enterprise-grade international football intelligence and match outcome prediction engine. Powered by a calibrated ensemble of **Multinomial Logistic Regression** and **Histogram Gradient Boosting**, historical **FIFA World Rankings (1992–2024)**, **chronological Elo ratings**, **bivariate Poisson expected goals (xG)**, and **penalty shootout modeling** for knockout stages.
+A Streamlit dashboard for exploring international football match outcomes, head-to-head records, team form and hypothetical World Cup fixtures. The interface uses an ivory canvas, navy forecast panel, labelled probability cards, keyboard focus indicators and a layout that stacks on mobile.
 
----
+![Matchday desktop dashboard](docs/desktop.png)
 
-## Key Features
+## Run locally
 
-- **Multi-Source Dataset Architecture:**
-  - **49,200+ Scored International Matches (1872–present):** From early international football to modern World Cup qualifiers and finals.
-  - **Official Historical FIFA World Rankings (1992–2024):** 67,800+ chronological ranking points and ranks indexed for leak-free pre-match lookup.
-  - **Historical Penalty Shootouts (675 shootouts):** Dedicated tiebreak modeling for tournament knockout stages.
-  - **Tournament Importance Weights:** Match context weighted according to official FIFA criteria (World Cup final tournament = 60, Continental finals = 50, Qualifiers = 40, Nations League = 30, Friendlies = 10).
-- **Advanced Machine Learning Engine:**
-  - **Soft-Voting Ensemble:** Combines a standardized linear multinomial model with a non-linear tree-based `HistGradientBoostingClassifier`.
-  - **Expected Goals (xG) & Exact Scoreline Matrix:** Bivariate Poisson distribution predicts the probability of every exact scoreline (e.g., 2-1, 1-1, 1-0) and calculates Over/Under 2.5 goals and Both Teams to Score (BTTS).
-  - **Knockout Stage Simulator:** Seamlessly simulates extra time and penalty shootouts if regulation ends in a draw, estimating true round-advancement probability.
-  - **Head-to-Head Analytics:** Computes all-time historical records, goal tallies, and recent match histories between any two nations.
-- **Interactive Streamlit Web Dashboard:**
-  - **🎯 Match Simulator:** Configure home/away, tournament category, neutral venue, and knockout mode.
-  - **⚔️ Head-to-Head Records:** Deep-dive historical encounters, win-loss-draw splits, and previous scorelines.
-  - **📊 Team Intelligence Radar:** Side-by-side comparison of FIFA rank, points, Elo, 10-match rolling form, offensive/defensive rates, clean sheet %, and shootout conversion.
-  - **🏆 World Cup 2026 Arena:** Instant simulation of marquee World Cup tournament clashes.
+Use Python 3.12 or 3.13. From the repository root, create a virtual environment and install the recorded dependency versions.
 
----
-
-## Model Evaluation & Performance
-
-The model is evaluated using a strict temporal split to ensure out-of-time real-world generalization:
-
-| Metric | Holdout Evaluation |
-| --- | --- |
-| **Validation Training Period** | `1990-01-01` to `2021-12-31` (27,687 scored matches) |
-| **Held-Out Test Period** | `2022-01-01` to `2025-12-31` (**4,249 scored matches**) |
-| **Multiclass Accuracy** | **60.04%** |
-| **Multiclass Log Loss** | **0.8765** (improved with ensemble & FIFA rankings) |
-| **Published Production Model** | Refit on all scored matches through `2026-03-31` (32,101 matches, 323 active national teams) |
-
----
-
-## Project Structure
-
-```text
-world-cup-predictor/
-├── app/
-│   └── streamlit_app.py        # Streamlit 4-tab interactive prediction dashboard
-├── data/
-│   ├── matches.csv             # Historical international match results (1872–present)
-│   ├── fifa_ranking_historical.csv # Historical FIFA rankings (1992–2024, 67,800+ entries)
-│   ├── fifa_ranking.csv        # Country codes, confederations, and ranking metadata
-│   └── archive/
-│       ├── shootouts.csv       # Historical international penalty shootout records
-│       ├── goalscorers.csv     # Individual goalscorer records (47,600+ goals)
-│       └── former_names.csv    # Historical national team alias mappings
-├── src/
-│   ├── data_preprocessing.py   # Dataset ingestion, FIFA lookup, H2H extraction
-│   ├── feature_engineering.py  # Elo system, rolling 10-match form, tournament weights
-│   ├── train_model.py          # Soft-voting ensemble training, evaluation & artifact cache
-│   └── predict.py              # 3-way probabilities, Poisson xG, exact scorelines & knockout simulation
-├── models/                     # Auto-generated (gitignored)
-│   └── model.joblib            # Serialized ensemble, ratings, FIFA lookup, and team stats
-├── requirements.txt            # Project dependencies
-└── README.md
-```
-
----
-
-## Quick Start
-
-### 1. Prerequisites
-- Python 3.12 or 3.13
-- `pip`
-
-### 2. Installation
-Clone the repository:
 ```bash
-git clone https://github.com/Rian-Joy-Mascarenhas/world-cup-predictor.git
-cd world-cup-predictor
-```
-
-Create and activate a virtual environment:
-
-**Windows (PowerShell):**
-```powershell
 python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
-```bash
-python3 -m venv venv
 source venv/bin/activate
-```
-
-Install dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Run the Dashboard
-```bash
+pip install -r requirements.lock
 streamlit run app/streamlit_app.py
 ```
-*On first launch, the app automatically loads the datasets, fits the ensemble, caches `models/model.joblib`, and opens the dashboard.*
 
-### 4. Retrain Model (Optional)
-To retrain and update the cached model artifact manually:
+On Windows, activate with `venv\Scripts\Activate.ps1`. The first launch evaluates the model candidates, trains the selected model, and caches `models/model.joblib`. Subsequent launches reuse the artifact. Changes to model code, source datasets or relevant dependency versions trigger a refresh. Concurrent refreshes are serialized and model artifacts are published atomically.
+
+`requirements.txt` contains supported version ranges. `requirements.lock` records the Python 3.12 environment used for the reported results. Alternative dependency versions should be evaluated before updating the recorded benchmark.
+
+## Forecast interpretation
+
+Home win, draw and away win probabilities describe the recorded historical score before any shootout. Historical scores may include extra time. The separate advancement estimate combines the match probabilities with Elo and smoothed shootout history. It is illustrative and has not been independently validated.
+
+The expandable scoreline view uses independent Poisson goal rates estimated from Elo and recent form. Those rates are heuristic. The over-2.5 and both-teams-to-score calculations include the full distribution tails.
+
+The model uses chronological Elo, ten-match rolling form, tournament importance, prior head-to-head results and historical FIFA points/ranks. Rankings published on the match date are excluded. Every fixture on a date uses the state before that day's results.
+
+## Evaluation
+
+Candidate selection uses weighted log loss across three rolling validation periods covering 2016–2021. Candidates include class frequencies, an Elo-based multinomial model, the full linear model, a linear/tree ensemble, a FIFA-feature ablation and an ensemble with chronological temperature calibration.
+
+The full ensemble has the best rolling validation log loss, 0.8717, and ships as the selected model. The previously inspected 2022–2025 period remains an existing benchmark.
+
+| Model | Benchmark accuracy | Log loss | Brier score |
+| --- | --- | --- | --- |
+| Original ensemble | 60.08% | 0.8768 | 0.5156 |
+| Selected ensemble with strict ranking cutoff | 60.16% | 0.8756 | 0.5148 |
+| Elo baseline | 60.04% | 0.8781 | 0.5161 |
+| Class frequencies | 47.63% | 1.0514 | 0.6342 |
+
+All benchmark rows cover the same 4,249 matches. The later check covers 165 scored fixtures through 2026-03-31, with 54.55% accuracy and 0.9136 log loss. That sample was inspected after selection and is now an observed benchmark. General accuracy gains require stronger evidence and a larger later sample.
+
+Reproduce model evaluation, training and data inspection from the repository root.
+
 ```bash
-python -m src.train_model
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m src.evaluate
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python -m src.train_model
+python -m src.audit_data
+python -m unittest discover -s tests -v
 ```
 
----
+The thread limits are optional shell settings for machines with limited CPU resources. `reports/evaluation.json` includes fold results, all candidate metrics, class-wise calibration bins and competition slices. Its Brier score sums squared errors over the three outcomes and averages over matches. Production refits the selected candidate using all scored data.
 
-## Methodological Details
+## Data and interface verification
 
-1. **Chronological Elo System:** Teams start at `1500.0`. A goal-margin multiplier scales ratings updates dynamically ($1.0$ for 1 goal, $1.5$ for 2 goals, $1.75+$ for 3+ goals) with a `+65` home-ground advantage when fixtures are non-neutral.
-2. **Official FIFA Rankings Integration:** Pre-match ranking points and logarithmic rank differentials are looked up chronologically using binary search (`bisect_right`), preventing any forward-looking data leakage.
-3. **10-Match Rolling Form:** Tracks points per game (PPG), goals scored per match, goals conceded per match, and clean sheet percentage.
-4. **Bivariate Poisson Expected Goals:** Estimates team offensive rate ($\lambda_{\text{home}}$) and defensive vulnerability ($\lambda_{\text{away}}$) to generate the full exact scoreline probability distribution grid.
-5. **Knockout Stage Resolution:** Incorporates historical penalty shootout conversion records to simulate extra time and penalty shootouts if a knockout fixture ends in a draw.
+The bundled matches end at 2026-03-31 for scored fixtures. Historical rankings end at 2024-09-19. Dataset provenance, missing values, duplicate records, alias handling and the StatsBomb coverage assessment are documented in [docs/data.md](docs/data.md). Current squad and injury information are outside the model's coverage.
 
----
+Nine regression tests cover same-day feature isolation, ranking cutoffs, chronological calibration, shootout smoothing, probability normalization, goal-market tails and dashboard interactions. Browser checks exercise prediction submission, the other tabs and keyboard focus. They scan WCAG A/AA rules using axe-core and capture desktop, tablet and 360-pixel mobile screenshots. See [verification results](docs/verification.md) and the [mobile capture](docs/mobile.png).
 
-## License & Disclaimer
-This project is open-source for educational and research purposes. Predictions are probabilistic estimates based on historical data and do not account for real-time squad injuries or last-minute tactical changes. Not intended for commercial wagering.
+Run browser checks with Streamlit already running and Playwright, Chromium and `@axe-core/playwright` available in your development tools environment.
+
+```bash
+node tests/browser.cjs
+```
+
+`APP_URL` overrides the default local app address. `CHROMIUM_PATH` optionally selects an installed Chromium executable. `NODE_PATH` can point to an external development tools directory. The script writes screenshots to `docs/` and results to `reports/accessibility.json`.

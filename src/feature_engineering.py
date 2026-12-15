@@ -1,6 +1,7 @@
 import bisect
 from collections import defaultdict, deque
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -41,9 +42,10 @@ TOURNAMENT_WEIGHTS = {
 
 class FIFARankings:
     """Historical FIFA rankings with chronological binary search lookup."""
-    def __init__(self, historical_path: Path, metadata_path: Path = None):
+    def __init__(self, historical_path: Path, metadata_path: Path | None = None, allow_same_day=False):
         self.team_data = {}
         self.confederations = {}
+        self.allow_same_day = allow_same_day
         self._load(historical_path, metadata_path)
 
     def _load(self, historical_path: Path, metadata_path: Path):
@@ -68,7 +70,9 @@ class FIFARankings:
             return 1200.0, 100.0
         dates, pts, rnks = self.team_data[t]
         target = np.datetime64(date)
-        idx = bisect.bisect_right(dates, target) - 1
+        # Publication times are unavailable, so same-day releases are excluded.
+        lookup = bisect.bisect_right if getattr(self, "allow_same_day", False) else bisect.bisect_left
+        idx = lookup(dates, target) - 1
         if idx < 0:
             return 1200.0, 100.0
         return float(pts[idx]), float(rnks[idx])
@@ -89,13 +93,17 @@ def default_h2h():
 
 class ShootoutTracker:
     """Historical penalty shootouts analyzer for knockout tiebreaks."""
-    def __init__(self, shootouts_path: Path = None):
+    def __init__(self, shootouts_path: Path | None = None, before=None):
         self.wins = defaultdict(int)
         self.total = defaultdict(int)
         if shootouts_path and shootouts_path.exists():
-            df = pd.read_csv(shootouts_path)
+            df = pd.read_csv(shootouts_path, parse_dates=['date'])
+            if before is not None:
+                df = df[df.date < pd.Timestamp(before)]
             for row in df.itertuples(index=False):
                 h, a, w = row.home_team, row.away_team, row.winner
+                if w not in (h, a):
+                    continue
                 self.total[h] += 1
                 self.total[a] += 1
                 if pd.notna(w):
@@ -104,7 +112,8 @@ class ShootoutTracker:
     def stats(self, team: str):
         tot = self.total[team]
         w = self.wins[team]
-        rate = (w / tot) if tot >= 2 else 0.50
+        # A Beta(2, 2) prior avoids certainty and zero denominators in small samples.
+        rate = (w + 2.0) / (tot + 4.0)
         return {'wins': w, 'total': tot, 'win_rate': float(rate)}
 
 

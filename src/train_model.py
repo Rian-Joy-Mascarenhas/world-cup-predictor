@@ -1,56 +1,78 @@
+import hashlib
+import importlib.metadata
+import tempfile
+from datetime import timedelta
 from pathlib import Path
+
 import joblib
 import numpy as np
-import pandas as pd
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import HistGradientBoostingClassifier, VotingClassifier
-from sklearn.metrics import accuracy_score, log_loss
-from .data_preprocessing import load_matches, load_fifa, load_shootouts, build_features
+from filelock import FileLock
 
-MODEL_PATH = Path(__file__).resolve().parents[1] / 'models' / 'model.joblib'
+from .data_preprocessing import SHOOTOUTS_DATA, build_features, load_fifa, load_matches
+from .evaluate import evaluate
+from .feature_engineering import ShootoutTracker
+from .modeling import build_ensemble, fit_candidate
 
-def build_ensemble():
-    lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
-    hgb = HistGradientBoostingClassifier(random_state=42, max_iter=200, min_samples_leaf=30)
-    return VotingClassifier(
-        estimators=[('lr', lr), ('hgb', hgb)],
-        voting='soft',
-        weights=[1.0, 1.0]
-    )
+__all__ = ["MODEL_PATH", "build_ensemble", "fingerprint", "train"]
 
-def train():
-    print("Loading matches, FIFA rankings, and shootout data...")
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = ROOT / "models" / "model.joblib"
+
+
+def fingerprint():
+    digest = hashlib.sha256()
+    paths = [
+        ROOT / "requirements.txt",
+        *[
+            ROOT / "src" / name
+            for name in (
+                "train_model.py",
+                "evaluate.py",
+                "modeling.py",
+                "predict.py",
+                "feature_engineering.py",
+                "data_preprocessing.py",
+            )
+        ],
+        ROOT / "data/matches.csv",
+        ROOT / "data/fifa_ranking_historical.csv",
+        ROOT / "data/fifa_ranking.csv",
+        SHOOTOUTS_DATA,
+    ]
+    for path in paths:
+        digest.update(path.read_bytes())
+    for name in ("numpy", "pandas", "scikit-learn", "scipy", "joblib"):
+        digest.update(importlib.metadata.version(name).encode())
+    return digest.hexdigest()
+
+
+def train(use_cache=False):
+    MODEL_PATH.parent.mkdir(exist_ok=True)
+    # Serialize refreshes and publish a complete artifact atomically.
+    with FileLock(str(MODEL_PATH.parent / ".training.lock")):
+        if use_cache and MODEL_PATH.exists():
+            try:
+                artifact = joblib.load(MODEL_PATH)
+                if artifact.get("fingerprint") == fingerprint():
+                    return artifact
+            except (EOFError, ValueError, KeyError, AttributeError):
+                pass
+        return _train()
+
+
+def _train():
+    report = evaluate()
     matches = load_matches()
     fifa = load_fifa()
-    shootouts = load_shootouts()
-
-    print("Building chronological feature matrix...")
+    latest_date = matches.date.max()
+    shootouts = ShootoutTracker(SHOOTOUTS_DATA, before=latest_date + timedelta(days=1))
     features, labels, dates, ratings = build_features(matches, fifa)
-    x, y = np.asarray(features), np.asarray(labels)
-
-    train_mask = dates < '2022-01-01'
-    test_mask = (dates >= '2022-01-01') & (dates < '2026-01-01')
-
-    print(f"Validating on holdout (Train: {train_mask.sum()}, Test: {test_mask.sum()})...")
-    val_model = build_ensemble()
-    val_model.fit(x[train_mask], y[train_mask])
-
-    probs = val_model.predict_proba(x[test_mask])
-    preds = val_model.predict(x[test_mask])
-
-    acc = float(accuracy_score(y[test_mask], preds))
-    ll = float(log_loss(y[test_mask], probs, labels=[0, 1, 2]))
-
-    print(f"Holdout Validation -> Accuracy: {acc:.2%}, Log loss: {ll:.4f}")
-
-    print("Refitting ensemble on all scored historical matches...")
-    full_model = build_ensemble()
-    full_model.fit(x, y)
+    full_model = fit_candidate(
+        report["selected_model"], np.asarray(features), np.asarray(labels), dates
+    )
+    score = report["benchmark_2022_2025"][report["selected_model"]]
 
     teams = sorted(set(matches.home_team) | set(matches.away_team))
-    latest_date = matches.date.max()
 
     # Precompute team intelligence stats for instant UI lookup
     team_stats = {}
@@ -62,39 +84,55 @@ def train():
         ppg, gf, ga, cs = ratings._team_form(team)
 
         team_stats[team] = {
-            'elo': round(elo_val, 1),
-            'fifa_rank': int(rnk),
-            'fifa_points': round(pts, 1),
-            'confederation': conf,
-            'form_ppg': round(float(ppg), 2),
-            'form_gf': round(float(gf), 2),
-            'form_ga': round(float(ga), 2),
-            'clean_sheet_pct': round(float(cs * 100), 1),
-            'shootout_wins': sh_stats['wins'],
-            'shootout_total': sh_stats['total'],
-            'shootout_win_rate': round(sh_stats['win_rate'] * 100, 1)
+            "elo": round(elo_val, 1),
+            "fifa_rank": int(rnk),
+            "fifa_points": round(pts, 1),
+            "confederation": conf,
+            "form_ppg": round(float(ppg), 2),
+            "form_gf": round(float(gf), 2),
+            "form_ga": round(float(ga), 2),
+            "clean_sheet_pct": round(float(cs * 100), 1),
+            "shootout_wins": sh_stats["wins"],
+            "shootout_total": sh_stats["total"],
+            "shootout_win_rate": round(sh_stats["win_rate"] * 100, 1),
         }
 
     artifact = {
-        'model': full_model,
-        'ratings': ratings,
-        'fifa': fifa,
-        'shootouts': shootouts,
-        'metrics': {
-            'accuracy': acc,
-            'log_loss': ll,
-            'matches': int(test_mask.sum())
+        "model": full_model,
+        "fingerprint": fingerprint(),
+        "model_name": report["selected_model"],
+        "evaluation": report,
+        "ranking_date": str(max(values[0].max() for values in fifa.team_data.values()))[
+            :10
+        ],
+        "ratings": ratings,
+        "fifa": fifa,
+        "shootouts": shootouts,
+        "metrics": {
+            "accuracy": score["accuracy"],
+            "log_loss": score["log_loss"],
+            "matches": score["matches"],
+            "brier": score["brier"],
         },
-        'teams': teams,
-        'team_stats': team_stats,
-        'global_avg_goals': 1.35,
-        'last_result': str(latest_date.date())
+        "teams": teams,
+        "team_stats": team_stats,
+        "global_avg_goals": 1.35,
+        "last_result": str(latest_date.date()),
     }
 
     MODEL_PATH.parent.mkdir(exist_ok=True)
-    joblib.dump(artifact, MODEL_PATH)
+    with tempfile.NamedTemporaryFile(
+        dir=MODEL_PATH.parent, suffix=".joblib", delete=False
+    ) as handle:
+        temporary_path = Path(handle.name)
+    try:
+        joblib.dump(artifact, temporary_path)
+        temporary_path.replace(MODEL_PATH)
+    finally:
+        temporary_path.unlink(missing_ok=True)
     print(f"Artifact successfully cached to {MODEL_PATH}")
     return artifact
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     train()

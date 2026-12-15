@@ -1,0 +1,60 @@
+{
+  "data/archive/former_names.csv": {
+    "rows": 36,
+    "sha256": "2d57f59a3ac13b24c2fcf208ced5a38710529d122da38929838d0980b002677e",
+    "exact_duplicate_rows": 0,
+    "missing_by_column": {}
+  },
+  "data/archive/goalscorers.csv": {
+    "rows": 47601,
+    "sha256": "10239ad6a0b6a1e3a74846116d52eff3ff3bb0338c0787e619dbdd1120581e4b",
+    "exact_duplicate_rows": 82,
+    "missing_by_column": {
+      "scorer": 48,
+      "minute": 256
+    },
+    "first_date": "1916-07-02",
+    "last_date": "2026-03-31"
+  },
+  "data/archive/shootouts.csv": {
+    "rows": 675,
+    "sha256": "accd9ecf6da08a68163806e18548b613a0cf4ba937dcb3acc912024e2cc9f854",
+    "exact_duplicate_rows": 0,
+    "missing_by_column": {
+      "first_shooter": 429
+    },
+    "first_date": "1967-08-22",
+    "last_date": "2026-03-31",
+    "duplicate_fixture_keys": 0
+  },
+  "data/fifa_ranking.csv": {
+    "rows": 57793,
+    "sha256": "db245602167c87d97fdde759d2ea04c3cb1d8f8681bb56d74f88a8cca5253d11",
+    "exact_duplicate_rows": 37,
+    "missing_by_column": {},
+    "first_date": "1993-08-08",
+    "last_date": "2018-06-07"
+  },
+  "data/fifa_ranking_historical.csv": {
+    "rows": 67894,
+    "sha256": "d4f4d8d3db8e7560823b31b8db7848e1b85fcd1e1353de1d7e1fbedc6d47226e",
+    "exact_duplicate_rows": 0,
+    "missing_by_column": {
+      "total_points": 11
+    },
+    "first_date": "1992-12-31",
+    "last_date": "2024-09-19"
+  },
+  "data/matches.csv": {
+    "rows": 49287,
+    "sha256": "c968d36a0cd354396aa266e0a3c1a3a447f4385c443d8d6398840994cc23b79a",
+    "exact_duplicate_rows": 0,
+    "missing_by_column": {
+      "home_score": 72,
+      "away_score": 72
+    },
+    "first_date": "1872-11-30",
+    "last_date": "2026-06-27",
+    "duplicate_fixture_keys": 1
+  }
+}
